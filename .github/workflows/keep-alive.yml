@@ -1,0 +1,40 @@
+# Keeps the hosted REMS site awake.
+# Free hosting puts the app to sleep when nobody visits (Render: after 15 minutes,
+# Hugging Face: after 48 hours), which makes the site look "down". This job visits the
+# app's /health page every 10 minutes so it never goes idle long enough to sleep.
+#
+# Setup (once): GitHub repo > Settings > Secrets and variables > Actions > Variables >
+# New repository variable:  REMS_URL = https://your-app.onrender.com   (no trailing slash)
+# Add a space-separated list to ping several deployments, e.g. the Render and Hugging Face URLs.
+name: Keep REMS awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Ping /health
+        env:
+          REMS_URL: ${{ vars.REMS_URL }}
+        run: |
+          if [ -z "$REMS_URL" ]; then
+            echo "::warning::Set the repository variable REMS_URL to your app's address."
+            exit 0
+          fi
+          status=0
+          for base in $REMS_URL; do
+            url="${base%/}/health"
+            # A sleeping app can take about a minute to wake up, so allow time and retries.
+            if curl -fsS --max-time 120 --retry 4 --retry-delay 15 --retry-all-errors "$url"; then
+              echo " <- $url is up"
+            else
+              echo "::error::$url did not answer"
+              status=1
+            fi
+          done
+          exit $status

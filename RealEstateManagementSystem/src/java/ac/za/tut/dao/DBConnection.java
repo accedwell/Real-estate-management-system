@@ -35,15 +35,46 @@ public class DBConnection {
         String password = setting("REMS_DB_PASSWORD", null);
         String databaseUrl = setting("DATABASE_URL", null);
 
+        // REMS_DB_URL may also be given as postgresql://user:pass@host/db (e.g. a Neon link).
+        if (url != null && !url.startsWith("jdbc:")) {
+            databaseUrl = url;
+            url = null;
+        }
         if (url == null && databaseUrl != null) {
             String[] parsed = fromDatabaseUrl(databaseUrl);
             url = parsed[0];
             if (user == null) user = parsed[1];
             if (password == null) password = parsed[2];
         }
-        URL = url != null ? url : "jdbc:postgresql://localhost:5432/RealEstateManagementSystem";
+        URL = withTimeouts(url != null ? url : "jdbc:postgresql://localhost:5432/RealEstateManagementSystem");
         USER = user != null ? user : "postgres";
         PASSWORD = password != null ? password : "123456";
+        // Never wait forever for a database that is asleep, restarting or unreachable.
+        DriverManager.setLoginTimeout(15);
+    }
+
+    /**
+     * Adds connect/socket timeouts and TCP keep-alive to the JDBC URL (unless the URL
+     * already sets them). Without these, a stalled database connection blocks a
+     * request thread forever, and enough stuck threads make the whole site stop answering.
+     */
+    static String withTimeouts(String jdbcUrl) {
+        StringBuilder sb = new StringBuilder(jdbcUrl);
+        String lower = jdbcUrl.toLowerCase();
+        char sep = jdbcUrl.indexOf('?') >= 0 ? '&' : '?';
+        String[][] defaults = {
+            {"connectTimeout", "10"},
+            {"socketTimeout", "60"},
+            {"tcpKeepAlive", "true"},
+            {"ApplicationName", "REMS"}
+        };
+        for (String[] d : defaults) {
+            if (!lower.contains(d[0].toLowerCase() + "=")) {
+                sb.append(sep).append(d[0]).append('=').append(d[1]);
+                sep = '&';
+            }
+        }
+        return sb.toString();
     }
 
     private static String setting(String key, String fallback) {

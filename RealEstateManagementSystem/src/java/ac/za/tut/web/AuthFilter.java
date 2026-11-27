@@ -25,7 +25,8 @@ public class AuthFilter implements Filter {
 
     /** Pages anyone may open without logging in. */
     private static final Set<String> PUBLIC = new HashSet<>(Arrays.asList(
-            "/", "/index.jsp", "/index.html", "/Login.jsp", "/SignUp.jsp", "/LoginServlet", "/RegisterServlet"));
+            "/", "/index.jsp", "/index.html", "/Login.jsp", "/SignUp.jsp", "/LoginServlet", "/RegisterServlet",
+            "/health"));
 
     /** Administrator-only pages. */
     private static final Set<String> ADMIN_ONLY = new HashSet<>(Arrays.asList(

@@ -104,9 +104,19 @@ The repo includes a `Dockerfile` (Tomcat 9, app served at `/`) and a `render.yam
 4. Open the `rems` service URL. Log in as `admin@rems.co.za` with the password stored in **rems > Environment > `REMS_ADMIN_PASSWORD`**. The other demo accounts use `Password123`.
 
 Notes:
-* On the free plan, the app sleeps after 15 minutes without traffic, and the first visit after that takes about a minute to wake it.
-* Render's free PostgreSQL database expires 30 days after it is created unless you upgrade it.
 * The app also understands a standard `DATABASE_URL` (`postgresql://user:password@host:port/db`), so the same Docker image runs on Railway, Fly.io or any Docker host.
+
+### Keeping the site online
+
+| Problem on free hosting | What handles it |
+| :--- | :--- |
+| The app **sleeps** after 15 minutes without visitors (Render) or 48 hours (Hugging Face). | Ping `/health` every 5–10 minutes. Set the GitHub repository variable `REMS_URL` to the site address and the **Keep REMS awake** workflow (`.github/workflows/keep-alive.yml`) does this. For a more reliable backup, add a free monitor at [UptimeRobot](https://uptimerobot.com) (HTTP(s), every 5 minutes) on `https://<your-app>/health`. |
+| Render's free **database is deleted 30 days** after it is created. | Create a free database at [Neon](https://neon.tech) (it does not expire), copy its `postgresql://...` connection string, and paste it into **rems > Environment > `REMS_DB_URL`**. It takes priority over the Render database. The tables and demo data are created on the next start. |
+| A slow or sleeping database made the health check fail, so Render restarted the app. | The health check is `/health`, which never touches the database. `/health?db=1` also tests the database (200 = OK, 503 = unreachable). |
+| The database was not reachable when the app started, so the tables were never created. | First-run setup now runs in the background and retries for up to 30 minutes. |
+| Stuck database calls or too much memory froze or killed the server. | Database connections have connect/socket timeouts, and the JVM is sized for a 512 MB container. |
+
+The only way to be online 24/7 with no cold starts at all is a paid instance (Render **Starter** plan).
 
 ---
 

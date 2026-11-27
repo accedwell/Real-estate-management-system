@@ -6,7 +6,10 @@ services:
     runtime: docker
     plan: free
     dockerfilePath: ./Dockerfile
-    healthCheckPath: /index.jsp
+    # Lightweight check that never touches the database, so a slow or sleeping
+    # database can't make Render mark the app unhealthy and restart or reject it.
+    healthCheckPath: /health
+    autoDeploy: true
     envVars:
       - key: PORT
         value: "8080"
@@ -14,6 +17,12 @@ services:
         fromDatabase:
           name: rems-db
           property: connectionString
+      # Optional: a database that does not expire (e.g. a free Neon database).
+      # Paste its postgresql://... link here in rems > Environment; it takes
+      # priority over the Render database above (which the free plan deletes
+      # 30 days after it is created).
+      - key: REMS_DB_URL
+        sync: false
       # Random admin password, generated once by Render. Find it under
       # rems > Environment. It replaces the demo password for admin@rems.co.za.
       - key: REMS_ADMIN_PASSWORD

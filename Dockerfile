@@ -22,9 +22,19 @@ RUN set -eux; \
 
 # ---------------------------------------------------------------- 2. run
 FROM tomcat:9.0-jre11-temurin
+# Memory is sized for a 512 MB container (Render free plan): heap + metaspace + code cache
+# + thread stacks stay well under the limit, so the container is never OOM-killed.
+# ExitOnOutOfMemoryError makes a broken JVM exit so the platform restarts it cleanly,
+# instead of leaving a half-dead server that no longer answers.
 ENV TZ=Africa/Johannesburg \
-    JAVA_OPTS="-Xms128m -Xmx384m -Djava.security.egd=file:/dev/./urandom"
-RUN rm -rf "$CATALINA_HOME"/webapps/*
+    JAVA_OPTS="-Xms64m -Xmx256m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=48m -Xss512k -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
+RUN set -eux; \
+    rm -rf "$CATALINA_HOME"/webapps/*; \
+    # Show the app's own log lines (database setup etc.) in the platform log viewer.
+    sed -i 's#^org.apache.catalina.core.ContainerBase.\[Catalina\].\[localhost\].handlers = .*#org.apache.catalina.core.ContainerBase.[Catalina].[localhost].handlers = 2localhost.org.apache.juli.AsyncFileHandler, java.util.logging.ConsoleHandler#' \
+        "$CATALINA_HOME"/conf/logging.properties
 COPY --from=build /src/ROOT.war "$CATALINA_HOME"/webapps/ROOT.war
+COPY docker-entrypoint.sh /usr/local/bin/rems-start
+RUN sed -i 's/\r$//' /usr/local/bin/rems-start && chmod 755 /usr/local/bin/rems-start
 EXPOSE 8080
-CMD ["catalina.sh", "run"]
+CMD ["/usr/local/bin/rems-start"]
