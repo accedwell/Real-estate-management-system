@@ -1,0 +1,9 @@
+# Only the Node.js app (api/, server/, public/) is deployed to Vercel.
+RealEstateManagementSystem
+RealEstateManagementSystem.zip
+*.pdf
+deploy
+Dockerfile
+docker-entrypoint.sh
+render.yaml
+System_file

@@ -94,6 +94,28 @@ Change or remove these accounts before using the system with real data.
 
 ---
 
+## Deploy online for free (Vercel + Neon) — recommended
+
+The repository also contains a **Node.js edition** of REMS (`api/`, `server/`, `public/`) with the same pages, URLs, roles and
+reports as the Java version. It runs on [Vercel](https://vercel.com) with a [Neon](https://neon.tech) PostgreSQL database.
+Both free plans need **no credit card**, and the site does not go to sleep.
+
+1. Sign in to [vercel.com](https://vercel.com) with GitHub (Hobby plan).
+2. **Add New… > Project**, import this repository and click **Deploy** (no settings to change).
+3. In the project, open **Storage > Create Database > Neon (Serverless Postgres)**, choose the free plan and connect it
+   to the project. This adds `DATABASE_URL` automatically.
+4. Optional, under **Settings > Environment Variables**:
+   * `REMS_ADMIN_PASSWORD` — password for `admin@rems.co.za` (otherwise it is `Password123`).
+   * `SESSION_SECRET` — any long random text, used to sign login cookies.
+5. **Deployments > ⋯ > Redeploy**. On the first visit the app creates its tables and demo data.
+
+Check it at `https://<your-project>.vercel.app/health?db=1` (should say `database: ok`).
+
+Run the Node.js edition locally: `npm install`, then `DATABASE_URL=postgresql://user:pass@localhost:5432/db npm start`
+and open <http://localhost:3000>.
+
+---
+
 ## Deploy online (Render)
 
 The repo includes a `Dockerfile` (Tomcat 9, app served at `/`) and a `render.yaml` blueprint that creates the web app and a PostgreSQL database together.

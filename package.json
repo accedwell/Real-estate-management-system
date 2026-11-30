@@ -1,0 +1,20 @@
+{
+  "name": "rems",
+  "version": "2.0.0",
+  "private": true,
+  "description": "REMS - Real Estate Management System (Node.js edition for Vercel + Neon PostgreSQL)",
+  "license": "GPL-3.0",
+  "main": "server/app.js",
+  "scripts": {
+    "start": "node server/local.js",
+    "dev": "node --watch server/local.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "4.21.2",
+    "pdf-lib": "1.17.1",
+    "pg": "8.13.1"
+  }
+}
